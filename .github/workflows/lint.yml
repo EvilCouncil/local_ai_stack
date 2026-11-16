@@ -1,0 +1,22 @@
+name: Lint
+
+on:
+  push:
+    paths:
+      - "docker-compose.yml"
+  pull_request:
+    paths:
+      - "docker-compose.yml"
+
+jobs:
+  validate-compose:
+    runs-on: ubuntu-latest
+    env:
+      OPENCODE_SERVER_PASSWORD: dummy-password
+      OPENCHAMBER_UI_PASSWORD: dummy-password
+      API_SERVER_KEY: dummy-api-key-1234
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: dummy-password-1234
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: docker compose -f docker-compose.yml config --quiet

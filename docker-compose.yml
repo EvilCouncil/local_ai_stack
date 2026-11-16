@@ -1,0 +1,117 @@
+services:
+  opencode:
+    image: ghcr.io/evilcouncil/opencode-docker:v2.3.0
+    container_name: opencode
+    restart: unless-stopped
+    working_dir: /workspace
+    ports:
+      - "4096:4096"   # OpenCode v2 API + TUI attach (`opencode attach http://<host>:4096`)
+    environment:
+      OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-opencode}
+      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:?OPENCODE_SERVER_PASSWORD is required}
+      OPENCODE_DISABLE_AUTOUPDATE: "true"
+    volumes:
+      - /srv/opencode:/workspace:z
+      - /srv/opencode-homedir:/home/opencode:z
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf -u \"$${OPENCODE_SERVER_USERNAME:-opencode}:$${OPENCODE_SERVER_PASSWORD}\" http://localhost:4096/global/health || exit 1"
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
+  openchamber:
+    image: ghcr.io/evilcouncil/openchamber-docker:v2.7.2
+    container_name: openchamber
+    restart: unless-stopped
+    depends_on:
+      opencode:
+        condition: service_healthy
+    working_dir: /workspace
+    ports:
+      - "3000:3000"   # OpenChamber Web UI (connected to shared `opencode` instance)
+    environment:
+      OPENCHAMBER_HOST: "0.0.0.0"
+      OPENCHAMBER_PORT: "3000"
+      OPENCHAMBER_UI_PASSWORD: ${OPENCHAMBER_UI_PASSWORD:?OPENCHAMBER_UI_PASSWORD is required}
+      OPENCHAMBER_LAN_URL: ${OPENCHAMBER_LAN_URL:-}
+      OPENCODE_SKIP_START: "true"
+      OPENCODE_HOST: "http://opencode:4096"
+      OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-opencode}
+      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:?OPENCODE_SERVER_PASSWORD is required}
+      OPENCODE_CONFIG_DIR: "/mnt/opencode-home/.config/opencode"
+    volumes:
+      - /srv/opencode:/workspace:z
+      - /srv/opencode-homedir:/mnt/opencode-home:z
+      - /srv/openchamber:/home/openchamber/.config/openchamber:z
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
+  hermes-agent:
+    image: ghcr.io/evilcouncil/hermes-docker:v0.23.1
+    container_name: hermes-agent
+    restart: unless-stopped
+    depends_on:
+      opencode:
+        condition: service_healthy
+    command: gateway run
+    ports:
+      - "5100:8642"   # Hermes API server (`/v1/...`) + `/health`
+      - "5101:9119"   # Hermes Web Dashboard (`HERMES_DASHBOARD=1`)
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HERMES_PORT: "8642"
+      HERMES_DASHBOARD: "1"
+      HERMES_GATEWAY_BOOTSTRAP_STATE: "running"
+      API_SERVER_ENABLED: "true"
+      API_SERVER_HOST: "0.0.0.0"
+      API_SERVER_KEY: ${API_SERVER_KEY:?API_SERVER_KEY is required}
+      API_SERVER_CORS_ORIGINS: "*"
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:-hermes}
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD:?HERMES_DASHBOARD_BASIC_AUTH_PASSWORD is required}
+      OPENCODE_HOST: "http://opencode:4096"
+      OPENCODE_SERVER_URL: "http://opencode:4096"
+      OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-opencode}
+      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:?OPENCODE_SERVER_PASSWORD is required}
+    volumes:
+      - /srv/hermes:/opt/data:z
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8642/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
+networks:
+  ai-stack-net:
+    name: ai-stack-net
+    driver: bridge

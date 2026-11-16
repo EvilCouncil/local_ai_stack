@@ -1,0 +1,16 @@
+.DS_Store
+*.swp
+*.swo
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+*.code-workspace
+
+# Independent nested Git repositories (each pushed to its own EvilCouncil/* repo)
+opencode-docker/
+openchamber-docker/
+hermes-docker/
+opencode-deploy/
+hermes-deploy/
