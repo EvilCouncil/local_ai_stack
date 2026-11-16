@@ -70,7 +70,7 @@ services:
       - ai-stack-net
 
   hermes-agent:
-    image: ghcr.io/evilcouncil/hermes-docker:v0.23.1
+    image: ghcr.io/evilcouncil/hermes-docker:v0.23.1.1
     container_name: hermes-agent
     restart: unless-stopped
     depends_on:

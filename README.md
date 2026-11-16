@@ -18,7 +18,7 @@ Hermes Agent (:5100/:5101) ──────┘
 |---------|------------|-------|--------------|-----------------------------|
 | `opencode` | [`EvilCouncil/opencode-docker`](https://github.com/EvilCouncil/opencode-docker) | `ghcr.io/evilcouncil/opencode-docker:v2.3.0` | `4096 → 4096` | `/srv/opencode:/workspace:z`<br>`/srv/opencode-homedir:/home/opencode:z` |
 | `openchamber` | [`EvilCouncil/openchamber-docker`](https://github.com/EvilCouncil/openchamber-docker) | `ghcr.io/evilcouncil/openchamber-docker:v2.7.2` | `3000 → 3000` | `/srv/opencode:/workspace:z`<br>`/srv/opencode-homedir:/mnt/opencode-home:z`<br>`/srv/openchamber:/home/openchamber/.config/openchamber:z` |
-| `hermes-agent` | [`EvilCouncil/hermes-docker`](https://github.com/EvilCouncil/hermes-docker) | `ghcr.io/evilcouncil/hermes-docker:v0.23.1` | `5100 → 8642` (API)<br>`5101 → 9119` (Dashboard) | `/srv/hermes:/opt/data:z` |
+| `hermes-agent` | [`EvilCouncil/hermes-docker`](https://github.com/EvilCouncil/hermes-docker) | `ghcr.io/evilcouncil/hermes-docker:v0.23.1.1` | `5100 → 8642` (API)<br>`5101 → 9119` (Dashboard) | `/srv/hermes:/opt/data:z` |
 
 ## 🚀 Host Preparation (`cortana`)
 
@@ -66,11 +66,10 @@ PORTAINER_TOKEN=ptr_... ./update_portainer.py
 
 ## 💻 Usage
 
-- **Laptop Coding (`opencode attach`):**
+- **Laptop Coding (`opencode --server`):**
   ```bash
-  opencode attach http://cortana.evilcouncil.org:4096 \
-    --username opencode \
-    --password "$OPENCODE_SERVER_PASSWORD"
+  OPENCODE_PASSWORD="$OPENCODE_SERVER_PASSWORD" \
+    opencode --server http://cortana.evilcouncil.org:4096
   ```
 - **Agentic Web UI (OpenChamber):** `http://cortana.evilcouncil.org:3000`
 - **Hermes Dashboard & Orchestration:** `http://cortana.evilcouncil.org:5101` (delegates coding tasks to `opencode` via the bundled `opencode-orchestrator` skill and `opencode-remote`).
