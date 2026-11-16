@@ -78,6 +78,7 @@ class TestMainFlows:
         ]
         client.list_stacks.return_value = stacks
         client.list_stack_containers.return_value = []
+        client.list_conflicting_containers.return_value = []
         return client
 
     def test_create_stack_and_stop_legacy(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

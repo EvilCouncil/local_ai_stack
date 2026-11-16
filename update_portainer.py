@@ -40,6 +40,7 @@ DEFAULT_GIT_REF = "refs/heads/main"
 DEFAULT_COMPOSE_FILE = "docker-compose.yml"
 DEFAULT_POLL_INTERVAL = "5m"
 LEGACY_CONFLICT_STACK_NAMES = ("opencode", "opencode-deploy", "hermes", "hermes-deploy")
+MANAGED_CONTAINER_NAMES = frozenset({"opencode", "openchamber", "hermes-agent"})
 
 REQUIRED_STACK_VARS = (
     "OPENCODE_SERVER_PASSWORD",
@@ -99,7 +100,7 @@ class PortainerError(RuntimeError):
 class PortainerClient:
     """Minimal Portainer CE REST API client using urllib.request."""
 
-    def __init__(self, base_url: str, api_token: str, verify_ssl: bool = True, timeout: int = 120) -> None:
+    def __init__(self, base_url: str, api_token: str, verify_ssl: bool = True, timeout: int = 300) -> None:
         self.base_url = base_url.rstrip("/")
         if not self.base_url.endswith("/api"):
             self.api_url = f"{self.base_url}/api"
@@ -197,6 +198,31 @@ class PortainerClient:
             query={"all": "true", "filters": filters},
         )
         return res if isinstance(res, list) else []
+
+    def list_conflicting_containers(self, endpoint_id: int, target_project: str) -> list[dict]:
+        res = self.request(
+            "GET",
+            f"/endpoints/{endpoint_id}/docker/containers/json",
+            query={"all": "true"},
+        )
+        if not isinstance(res, list):
+            return []
+        conflicts: list[dict] = []
+        for c in res:
+            names = {n.lstrip("/") for n in c.get("Names", [])}
+            if not (names & MANAGED_CONTAINER_NAMES):
+                continue
+            project = (c.get("Labels") or {}).get("com.docker.compose.project", "")
+            if project != target_project:
+                conflicts.append(c)
+        return conflicts
+
+    def remove_container(self, endpoint_id: int, container_id: str) -> None:
+        self.request(
+            "DELETE",
+            f"/endpoints/{endpoint_id}/docker/containers/{container_id}",
+            query={"force": "true"},
+        )
 
 
 def resolve_endpoint(endpoints: list[dict], target: str) -> dict:
@@ -444,6 +470,26 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     f"Warning: legacy stack(s) still active on {endpoint_name}: {names}.\n"
                     "  Pass --stop-legacy to stop them automatically so port 4096 / container 'opencode' do not conflict.",
+                    file=sys.stderr,
+                )
+
+        conflicts = client.list_conflicting_containers(endpoint_id, args.stack_name)
+        if conflicts:
+            conflict_names = ", ".join(
+                "/".join(n.lstrip("/") for n in c.get("Names", [])) for c in conflicts
+            )
+            if args.stop_legacy:
+                for c in conflicts:
+                    cname = "/".join(n.lstrip("/") for n in c.get("Names", [])) or c["Id"][:12]
+                    if args.dry_run:
+                        print(f"[dry-run] Would stop & remove conflicting container '{cname}'")
+                    else:
+                        print(f"Stopping & removing conflicting legacy container '{cname}'...")
+                        client.remove_container(endpoint_id, c["Id"])
+            else:
+                print(
+                    f"Warning: conflicting non-stack container(s) exist on {endpoint_name}: {conflict_names}.\n"
+                    "  Pass --stop-legacy to remove them before deploying.",
                     file=sys.stderr,
                 )
 
