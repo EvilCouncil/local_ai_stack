@@ -46,6 +46,24 @@ Set secrets in Portainer stack environment variables (never commit `.env`):
 | `OPENCHAMBER_LAN_URL` | ❌ | Optional LAN URL (e.g. `http://cortana.evilcouncil.org:3000`) |
 | `HF_TOKEN` | ❌ | Optional HuggingFace Hub token for gated/private models |
 
+## 🔄 Deploying / Updating via Portainer API
+
+[`update_portainer.py`](update_portainer.py) creates the GitOps stack on `cortana` (if absent) or triggers an immediate Git pull + GHCR image redeploy (if already created), preserving existing Portainer stack secrets automatically:
+
+```bash
+# Check endpoint & stack status on cortana
+PORTAINER_TOKEN=ptr_... ./update_portainer.py status
+
+# Preview payload (secrets redacted)
+PORTAINER_TOKEN=ptr_... ./update_portainer.py deploy --dry-run
+
+# First-time cutover (stops legacy opencode stack 34 + creates local-ai-stack from .env)
+PORTAINER_TOKEN=ptr_... ./update_portainer.py deploy --stop-legacy
+
+# Subsequent updates (triggers immediate git pull + image pull redeploy)
+PORTAINER_TOKEN=ptr_... ./update_portainer.py
+```
+
 ## 💻 Usage
 
 - **Laptop Coding (`opencode attach`):**

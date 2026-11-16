@@ -84,7 +84,7 @@ HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=dummy1234 \
    ```
 4. **Roll out via GitOps** in root `local_ai_stack`:
    - Update the `image:` tag in `docker-compose.yml`, validate with `docker compose config --quiet`, commit, and push `main`.
-   - Portainer GitOps polling lags several minutes; confirm stack `updated_at` in Portainer and verify the running container versions on `cortana`.
+   - Either trigger an immediate Portainer pull/redeploy with `./update_portainer.py` (`PORTAINER_TOKEN=... ./update_portainer.py`, or `./update_portainer.py status` / `--dry-run` / `--stop-legacy`), or wait for Portainer GitOps polling and verify the running container versions on `cortana`.
 
 ---
 

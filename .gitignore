@@ -7,6 +7,8 @@
 .vscode/
 .idea/
 *.code-workspace
+__pycache__/
+.pytest_cache/
 
 # Independent nested Git repositories (each pushed to its own EvilCouncil/* repo)
 opencode-docker/
