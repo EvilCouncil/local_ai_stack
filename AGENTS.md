@@ -27,7 +27,7 @@ Laptop CLI / IDE (`opencode attach http://cortana:4096`)
 ```
 
 1. **Laptop Coding (`opencode`)**: `opencode` runs `opencode serve --hostname 0.0.0.0 --port 4096` protected by HTTP Basic Auth (`OPENCODE_SERVER_PASSWORD`), allowing direct `opencode attach` / `opencode run --attach` connections over the LAN.
-2. **Agentic Coding UI (`openchamber`)**: Runs `openchamber serve --foreground` on `:3000` with `OPENCODE_SKIP_START=true` and `OPENCODE_HOST=http://opencode:4096`, sharing `/srv/opencode:/workspace:z` and OpenCode's config directory (`OPENCODE_CONFIG_DIR=/mnt/opencode-home/.config/opencode`).
+2. **Agentic Coding UI (`openchamber`)**: Runs `openchamber serve --foreground` on `:3000` with `OPENCODE_SKIP_START=true`, `OPENCODE_HOST=http://opencode:4096`, and `HOME=/home/opencode`, sharing both `/srv/opencode:/workspace:z` and `/srv/opencode-homedir` (`/home/opencode` and `/home/openchamber`) with `opencode` so all OpenChamber + OpenCode settings, chats, and SSH keys live in one shared home directory.
 3. **Orchestrator (`hermes-agent`)**: Extends `nousresearch/hermes-agent` with the OpenCode v2 CLI, `/usr/local/bin/opencode-remote`, and the bundled `opencode-orchestrator` skill so Hermes orchestrates coding sessions on `http://opencode:4096` while keeping its own `/srv/hermes:/opt/data:z` workspace isolated.
 
 ---

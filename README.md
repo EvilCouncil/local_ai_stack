@@ -17,7 +17,7 @@ Hermes Agent (:5100/:5101) ──────┘
 | Service | Image Repo | Image | Host Port(s) | Host Volumes (`:z` SELinux) |
 |---------|------------|-------|--------------|-----------------------------|
 | `opencode` | [`EvilCouncil/opencode-docker`](https://github.com/EvilCouncil/opencode-docker) | `ghcr.io/evilcouncil/opencode-docker:v2.3.0` | `4096 → 4096` | `/srv/opencode:/workspace:z`<br>`/srv/opencode-homedir:/home/opencode:z` |
-| `openchamber` | [`EvilCouncil/openchamber-docker`](https://github.com/EvilCouncil/openchamber-docker) | `ghcr.io/evilcouncil/openchamber-docker:v2.7.2` | `3000 → 3000` | `/srv/opencode:/workspace:z`<br>`/srv/opencode-homedir:/mnt/opencode-home:z`<br>`/srv/openchamber:/home/openchamber/.config/openchamber:z` |
+| `openchamber` | [`EvilCouncil/openchamber-docker`](https://github.com/EvilCouncil/openchamber-docker) | `ghcr.io/evilcouncil/openchamber-docker:v2.7.2` | `3000 → 3000` | `/srv/opencode:/workspace:z`<br>`/srv/opencode-homedir:/home/opencode:z`<br>`/srv/opencode-homedir:/home/openchamber:z` |
 | `hermes-agent` | [`EvilCouncil/hermes-docker`](https://github.com/EvilCouncil/hermes-docker) | `ghcr.io/evilcouncil/hermes-docker:v0.23.1.1` | `5100 → 8642` (API)<br>`5101 → 9119` (Dashboard) | `/srv/hermes:/opt/data:z` |
 
 ## 🚀 Host Preparation (`cortana`)
@@ -25,8 +25,8 @@ Hermes Agent (:5100/:5101) ──────┘
 Create the host bind-mount directories before deploying via Portainer:
 
 ```bash
-sudo mkdir -p /srv/opencode /srv/opencode-homedir /srv/openchamber /srv/hermes
-sudo chown -R 1000:1000 /srv/opencode /srv/opencode-homedir /srv/openchamber
+sudo mkdir -p /srv/opencode /srv/opencode-homedir /srv/hermes
+sudo chown -R 1000:1000 /srv/opencode /srv/opencode-homedir
 ```
 
 *(Hermes manages `/srv/hermes` ownership automatically via its `s6-overlay` startup hook.)*
