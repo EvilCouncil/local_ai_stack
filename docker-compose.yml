@@ -97,6 +97,7 @@ services:
       OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:?OPENCODE_SERVER_PASSWORD is required}
     volumes:
       - /srv/hermes:/opt/data:z
+      - /srv/opencode:/workspace:z
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8642/health"]
       interval: 30s
