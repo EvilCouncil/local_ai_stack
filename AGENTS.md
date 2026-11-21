@@ -22,13 +22,13 @@ Laptop CLI / IDE (`opencode attach http://cortana:4096`)
 ┌───────┴───────────────────┐ ┌─┴─────────────────────────────────────┐
 │ openchamber (:3000)       │ │ hermes-agent (:5100 API, :5101 UI)    │
 │ openchamber-docker        │ │ hermes-docker                         │
-│ shares /srv/opencode      │ │ isolated /srv/hermes:/opt/data:z      │
+│ shares /srv/opencode      │ │ shares /srv/opencode                   │
 └───────────────────────────┘ └───────────────────────────────────────┘
 ```
 
 1. **Laptop Coding (`opencode`)**: `opencode` runs `opencode serve --hostname 0.0.0.0 --port 4096` protected by HTTP Basic Auth (`OPENCODE_SERVER_PASSWORD`), allowing direct `opencode attach` / `opencode run --attach` connections over the LAN.
 2. **Agentic Coding UI (`openchamber`)**: Runs `openchamber serve --foreground` on `:3000` with `OPENCODE_SKIP_START=true`, `OPENCODE_HOST=http://opencode:4096`, and `HOME=/home/opencode`, sharing both `/srv/opencode:/workspace:z` and `/srv/opencode-homedir` (`/home/opencode` and `/home/openchamber`) with `opencode` so all OpenChamber + OpenCode settings, chats, and SSH keys live in one shared home directory.
-3. **Orchestrator (`hermes-agent`)**: Extends `nousresearch/hermes-agent` with the OpenCode v2 CLI, `/usr/local/bin/opencode-remote`, and the bundled `opencode-orchestrator` skill so Hermes orchestrates coding sessions on `http://opencode:4096` while keeping its own `/srv/hermes:/opt/data:z` workspace isolated.
+3. **Orchestrator (`hermes-agent`)**: Extends `nousresearch/hermes-agent` with the OpenCode v2 CLI, `/usr/local/bin/opencode-remote`, and the bundled `opencode-orchestrator` skill so Hermes orchestrates coding sessions on `http://opencode:4096` while sharing the `/srv/opencode:/workspace:z` volume.
 
 ---
 
@@ -96,7 +96,7 @@ HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=dummy1234 \
 - **Workspace boundaries & SELinux `:z` labels**:
   - Preserve `:z` on all `/srv/*` bind mounts on `cortana`.
   - `opencode` and `openchamber` run as UID `1000:1000` and share `/srv/opencode:/workspace:z` (plus `/srv/opencode-homedir` for OpenCode config).
-  - `hermes-agent` keeps its own isolated `/srv/hermes:/opt/data:z` volume and orchestrates OpenCode remotely over `http://opencode:4096` (`opencode-remote`). Never mount `/srv/opencode` into `hermes-agent`.
+  - `hermes-agent` shares `/srv/opencode:/workspace:z` with opencode/openchamber, and keeps its own isolated `/srv/hermes:/opt/data:z` volume.
 - **Image-specific invariants**:
   - `opencode-docker`: Keep `node:22-slim` (`pi-coding-agent` requires Node `>= 22.19.0`) and `ARG OPENCODE_VERSION=` (grepped by CI).
   - `openchamber-docker`: Keep `node:24-slim` (`@openchamber/web` requires Node `>= 24.14.0`), `bun`, the `opencode` binary on `PATH` (required by `checkOpenCodeCLI()` even with `OPENCODE_SKIP_START=true`), and `serve --foreground`.
