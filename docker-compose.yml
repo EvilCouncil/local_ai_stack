@@ -80,6 +80,7 @@ services:
     ports:
       - "5100:8642"   # Hermes API server (`/v1/...`) + `/health`
       - "5101:9119"   # Hermes Web Dashboard (`HERMES_DASHBOARD=1`)
+      - "9900:9900"   # Hermes A2A v1.0 inbound gateway (`/.well-known/agent-card.json` + JSON-RPC)
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
       HERMES_PORT: "8642"
