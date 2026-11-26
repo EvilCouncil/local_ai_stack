@@ -1,15 +1,81 @@
 services:
+  agentmemory:
+    image: evilcouncil/agentmemory:v0.9.33
+    pull_policy: never
+    container_name: agentmemory
+    restart: unless-stopped
+    ports:
+      - "3111:3111"   # AgentMemory REST + MCP HTTP API (Bearer authenticated)
+      - "3113:3113"   # AgentMemory Viewer UI (LAN TLS via https://agentmemory.evilcouncil.org)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      AGENTMEMORY_DATA_DIR: /data
+      HOME: /data/home
+      III_COMPOSE_STATE_DIR: /data/compose-state
+      III_TELEMETRY_ENABLED: "false"
+      III_ENGINE_PORT: "49134"
+      III_REST_PORT: "3111"
+      III_VIEWER_PORT: "3113"
+      AGENTMEMORY_VIEWER_HOST: "0.0.0.0"
+      AGENTMEMORY_SECRET: "${AGENTMEMORY_SECRET:?AGENTMEMORY_SECRET is required}"
+      REST_ALLOWED_ORIGINS: "http://localhost:3111,http://127.0.0.1:3111,http://localhost:3113,http://127.0.0.1:3113,https://agentmemory.evilcouncil.org"
+      VIEWER_ALLOWED_HOSTS: "localhost:3113,127.0.0.1:3113,agentmemory.evilcouncil.org,10.1.0.37:3113"
+      VIEWER_ALLOWED_ORIGINS: "http://localhost:3113,http://127.0.0.1:3113,https://agentmemory.evilcouncil.org"
+      # 100% LAN-only Lemonade local embeddings (iGPU) + consolidation (XDNA2 NPU)
+      EMBEDDING_PROVIDER: "openai"
+      OPENAI_EMBEDDING_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      OPENAI_EMBEDDING_MODEL: "Qwen3-Embedding-0.6B-GGUF"
+      OPENAI_EMBEDDING_DIMENSIONS: "1024"
+      OPENAI_EMBEDDING_API_KEY: "lemonade"
+      AGENTMEMORY_LLM_PROVIDER: "openai"
+      OPENAI_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      OPENAI_MODEL: "qwen3-it-4b-FLM"
+      OPENAI_API_KEY_FOR_LLM: "lemonade"
+      AGENTMEMORY_LLM_NOTHINK: "true"
+      AGENTMEMORY_AUTO_COMPRESS: "true"
+      CONSOLIDATION_ENABLED: "true"
+      MALLOC_ARENA_MAX: "2"
+    volumes:
+      - /srv/agentmemory:/data:z
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3111/agentmemory/livez').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
   opencode:
     image: ghcr.io/evilcouncil/opencode-docker:v2.3.0
     container_name: opencode
     restart: unless-stopped
+    depends_on:
+      agentmemory:
+        condition: service_healthy
     working_dir: /workspace
     ports:
       - "4096:4096"   # OpenCode v2 API + TUI attach (`opencode attach http://<host>:4096`)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-opencode}
       OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:?OPENCODE_SERVER_PASSWORD is required}
       OPENCODE_DISABLE_AUTOUPDATE: "true"
+      AGENTMEMORY_URL: "http://agentmemory:3111"
+      AGENTMEMORY_SECRET: "${AGENTMEMORY_SECRET:?AGENTMEMORY_SECRET is required}"
     volumes:
       - /srv/opencode:/workspace:z
       - /srv/opencode-homedir:/home/opencode:z
@@ -69,6 +135,88 @@ services:
     networks:
       - ai-stack-net
 
+  opencode-a2a:
+    image: python:3.12-slim
+    container_name: opencode-a2a
+    restart: unless-stopped
+    depends_on:
+      opencode:
+        condition: service_healthy
+    command: ["python3", "/app/server.py"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      A2A_HOST: "0.0.0.0"
+      A2A_PORT: "9901"
+      A2A_AGENT_NAME: "OpenCode (EvilCouncil)"
+      A2A_AGENT_DESCRIPTION: "EvilCouncil autonomous coding agent powered by OpenCode v2 on cortana"
+      A2A_PUBLIC_URL: "https://opencode.a2a.evilcouncil.org"
+      A2A_TRUSTED_PEERS: "hermes,antigravity,claudecode"
+      A2A_PEER_TOKENS: "${A2A_OPENCODE_PEER_TOKENS:?A2A_OPENCODE_PEER_TOKENS is required}"
+      A2A_RATE_LIMIT: "60"
+      A2A_REPLY_TIMEOUT: "300"
+      A2A_DATA_DIR: "/data"
+      OPENCODE_URL: "http://opencode:4096"
+      OPENCODE_SERVER_USERNAME: "${OPENCODE_SERVER_USERNAME:-opencode}"
+      OPENCODE_SERVER_PASSWORD: "${OPENCODE_SERVER_PASSWORD:?OPENCODE_SERVER_PASSWORD is required}"
+    ports:
+      - "9901:9901"
+    volumes:
+      - /srv/opencode-a2a/server.py:/app/server.py:ro,z
+      - /srv/opencode-a2a/data:/data:z
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9901/health', timeout=3)"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
+  opencode-matrix-bridge:
+    image: lbecchi/opencode-chat-bridge:latest
+    container_name: opencode-matrix-bridge
+    restart: unless-stopped
+    depends_on:
+      opencode:
+        condition: service_healthy
+    working_dir: /app
+    environment:
+      CONNECTOR: "matrix"
+      MATRIX_HOMESERVER: "${MATRIX_HOMESERVER:-https://matrix.evilcouncil.org}"
+      MATRIX_USER_ID: "${MATRIX_USER_ID:-@opencode:matrix.evilcouncil.org}"
+      MATRIX_PASSWORD: "${OPENCODE_MATRIX_PASSWORD:?OPENCODE_MATRIX_PASSWORD is required}"
+      MATRIX_TRIGGER: "${MATRIX_TRIGGER:-!oc}"
+      MATRIX_ALLOWED_USERS: "${MATRIX_ALLOWED_USERS:-@jubei:matrix.evilcouncil.org,@antigravity:matrix.evilcouncil.org,@hermes:matrix.evilcouncil.org}"
+      MATRIX_STORAGE_PATH: "/data/matrix-storage"
+      SESSION_BASE_DIR: "/data/sessions"
+      SESSION_RETENTION_DAYS: "${SESSION_RETENTION_DAYS:-14}"
+      AGENTMEMORY_URL: "http://agentmemory:3111"
+      AGENTMEMORY_SECRET: "${AGENTMEMORY_SECRET:?AGENTMEMORY_SECRET is required}"
+    volumes:
+      - /srv/opencode:/workspace:z
+      - /srv/opencode-homedir/.config/opencode:/root/.config/opencode:ro,z
+      - /srv/opencode-matrix-bridge/chat-bridge.json:/app/chat-bridge.json:ro,z
+      - /srv/opencode-matrix-bridge/data:/data:z
+      - /srv/opencode-matrix-bridge/opencode-bin:/root/.opencode:z
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
   hermes-agent:
     image: ghcr.io/evilcouncil/hermes-docker:v0.23.1.1
     container_name: hermes-agent
@@ -81,6 +229,8 @@ services:
       - "5100:8642"   # Hermes API server (`/v1/...`) + `/health`
       - "5101:9119"   # Hermes Web Dashboard (`HERMES_DASHBOARD=1`)
       - "9900:9900"   # Hermes A2A v1.0 inbound gateway (`/.well-known/agent-card.json` + JSON-RPC)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
       HERMES_PORT: "8642"
