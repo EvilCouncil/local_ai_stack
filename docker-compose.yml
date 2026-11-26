@@ -37,6 +37,8 @@ services:
       AGENTMEMORY_AUTO_COMPRESS: "true"
       CONSOLIDATION_ENABLED: "true"
       GRAPH_EXTRACTION_ENABLED: "true"
+      SUMMARIZE_CHUNK_CONCURRENCY: "1"
+      AGENTMEMORY_LLM_TIMEOUT_MS: "90000"
       MALLOC_ARENA_MAX: "2"
     volumes:
       - /srv/agentmemory:/data:z
@@ -61,7 +63,7 @@ services:
       - ai-stack-net
 
   opencode:
-    image: ghcr.io/evilcouncil/opencode-docker:v2.3.0
+    image: ghcr.io/evilcouncil/opencode-docker:v2.4.2
     container_name: opencode
     restart: unless-stopped
     depends_on:
