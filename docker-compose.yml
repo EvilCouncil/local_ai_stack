@@ -31,10 +31,12 @@ services:
       AGENTMEMORY_LLM_PROVIDER: "openai"
       OPENAI_BASE_URL: "http://host.docker.internal:13305/api/v1"
       OPENAI_MODEL: "qwen3-it-4b-FLM"
+      OPENAI_API_KEY: "lemonade"
       OPENAI_API_KEY_FOR_LLM: "lemonade"
       AGENTMEMORY_LLM_NOTHINK: "true"
       AGENTMEMORY_AUTO_COMPRESS: "true"
       CONSOLIDATION_ENABLED: "true"
+      GRAPH_EXTRACTION_ENABLED: "true"
       MALLOC_ARENA_MAX: "2"
     volumes:
       - /srv/agentmemory:/data:z
