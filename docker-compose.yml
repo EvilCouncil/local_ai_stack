@@ -33,12 +33,15 @@ services:
       OPENAI_MODEL: "qwen3-it-4b-FLM"
       OPENAI_API_KEY: "lemonade"
       OPENAI_API_KEY_FOR_LLM: "lemonade"
-      AGENTMEMORY_LLM_NOTHINK: "true"
-      AGENTMEMORY_AUTO_COMPRESS: "true"
+      AGENTMEMORY_LLM_NOTHINK: "1"
+      AGENTMEMORY_AUTO_COMPRESS: "false"
       CONSOLIDATION_ENABLED: "true"
       GRAPH_EXTRACTION_ENABLED: "true"
+      SUMMARIZE_CHUNK_SIZE: "60"
       SUMMARIZE_CHUNK_CONCURRENCY: "1"
       AGENTMEMORY_LLM_TIMEOUT_MS: "90000"
+      AGENTMEMORY_SUMMARY_TIMEOUT_MS: "180000"
+      AGENTMEMORY_VECTOR_BACKFILL: "all"
       MALLOC_ARENA_MAX: "2"
     volumes:
       - /srv/agentmemory:/data:z
