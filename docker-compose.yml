@@ -1,3 +1,5 @@
+# Unified local AI stack (Portainer GitOps): agentmemory, opencode, openchamber,
+# opencode-a2a, matrix bridge, hermes-agent. Secrets via Portainer stack env vars.
 services:
   agentmemory:
     image: evilcouncil/agentmemory:v0.9.33
