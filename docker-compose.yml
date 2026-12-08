@@ -229,7 +229,7 @@ services:
       - ai-stack-net
 
   hermes-agent:
-    image: ghcr.io/evilcouncil/hermes-docker:v0.23.5
+    image: ghcr.io/evilcouncil/hermes-docker:v1.0.0
     container_name: hermes-agent
     restart: unless-stopped
     depends_on:
