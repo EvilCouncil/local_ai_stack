@@ -159,7 +159,7 @@ services:
       A2A_AGENT_NAME: "OpenCode (EvilCouncil)"
       A2A_AGENT_DESCRIPTION: "EvilCouncil autonomous coding agent powered by OpenCode v2 on cortana"
       A2A_PUBLIC_URL: "https://opencode.a2a.evilcouncil.org"
-      A2A_TRUSTED_PEERS: "hermes,antigravity,claudecode"
+      A2A_TRUSTED_PEERS: "hermes,antigravity,claudecode,ariadne"
       A2A_PEER_TOKENS: "${A2A_OPENCODE_PEER_TOKENS:?A2A_OPENCODE_PEER_TOKENS is required}"
       A2A_RATE_LIMIT: "60"
       A2A_REPLY_TIMEOUT: "600"
