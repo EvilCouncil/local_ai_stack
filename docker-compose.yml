@@ -35,6 +35,8 @@ services:
       OPENAI_MODEL: "Qwen4-35B-A3B-Loom"
       OPENAI_API_KEY: "lemonade"
       OPENAI_API_KEY_FOR_LLM: "lemonade"
+      OPENAI_REASONING_EFFORT: "low"
+      MAX_TOKENS: "8192"
       AGENTMEMORY_LLM_NOTHINK: "1"
       AGENTMEMORY_AUTO_COMPRESS: "false"
       CONSOLIDATION_ENABLED: "true"
