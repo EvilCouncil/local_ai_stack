@@ -69,6 +69,7 @@ HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=dummy1234 \
 AGENTMEMORY_SECRET=dummy \
 OPENCODE_MATRIX_PASSWORD=dummy \
 A2A_OPENCODE_PEER_TOKENS="hermes:dummy-token" \
+OPEN_WEBUI_SECRET_KEY=dummy \
   docker compose -f docker-compose.yml config --quiet
 ```
 

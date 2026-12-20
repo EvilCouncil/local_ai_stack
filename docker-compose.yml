@@ -1,5 +1,6 @@
 # Unified local AI stack (Portainer GitOps): agentmemory, opencode, openchamber,
-# opencode-a2a, matrix bridge, hermes-agent. Secrets via Portainer stack env vars.
+# opencode-a2a, opencode-matrix-bridge, hermes-agent, open-webui.
+# Secrets via Portainer stack env vars.
 services:
   agentmemory:
     image: evilcouncil/agentmemory:v0.9.33
@@ -268,6 +269,75 @@ services:
       timeout: 10s
       retries: 3
       start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ai-stack-net
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "8080:8080"   # Open WebUI (LAN TLS via https://chat.evilcouncil.org)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      WEBUI_NAME: "EvilCouncil Chat"
+      WEBUI_URL: "https://chat.evilcouncil.org"
+      WEBUI_SECRET_KEY: "${OPEN_WEBUI_SECRET_KEY:-}"
+      ENABLE_SIGNUP: "true"
+      DEFAULT_USER_ROLE: "pending"
+      # Disable Ollama; route all inference to host AMD Lemonade Server (:13305)
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "true"
+      OPENAI_API_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      OPENAI_API_KEY: "lemonade"
+      DEFAULT_MODELS: "Qwen4-35B-A3B-Loom"
+      SYSTEM_MODEL_EXTERNAL: "Qwen4-35B-A3B-Loom"
+      # RAG embeddings + hybrid search + external reranking via Lemonade iGPU models
+      EMBEDDING_ENGINE: "openai"
+      EMBEDDING_MODEL: "Qwen3-Embedding-0.6B-GGUF"
+      EMBEDDING_OPENAI_API_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      EMBEDDING_OPENAI_API_KEY: "lemonade"
+      ENABLE_HYBRID_SEARCH: "true"
+      RERANKING_ENGINE: "external"
+      RERANKING_MODEL: "bge-reranker-v2-m3-GGUF"
+      EXTERNAL_RERANKER_URL: "http://host.docker.internal:13305/api/v1/reranking"
+      EXTERNAL_RERANKER_API_KEY: "lemonade"
+      # Speech-to-Text via Lemonade ROCm Whisper-Large-v3-Turbo
+      AUDIO_STT_ENGINE: "openai"
+      AUDIO_STT_MODEL: "Whisper-Large-v3-Turbo"
+      AUDIO_STT_OPENAI_API_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      AUDIO_STT_OPENAI_API_KEY: "lemonade"
+      # Image Generation & Editing via Lemonade ROCm Flux-2-Klein-9B-GGUF (on-demand)
+      ENABLE_IMAGE_GENERATION: "true"
+      IMAGE_GENERATION_ENGINE: "openai"
+      IMAGE_GENERATION_MODEL: "Flux-2-Klein-9B-GGUF"
+      IMAGE_SIZE: "1024x1024"
+      IMAGES_OPENAI_API_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      IMAGES_OPENAI_API_KEY: "lemonade"
+      ENABLE_IMAGE_EDIT: "true"
+      IMAGE_EDIT_ENGINE: "openai"
+      IMAGE_EDIT_MODEL: "Flux-2-Klein-9B-GGUF"
+      IMAGE_EDIT_SIZE: "1024x1024"
+      IMAGES_EDIT_OPENAI_API_BASE_URL: "http://host.docker.internal:13305/api/v1"
+      IMAGES_EDIT_OPENAI_API_KEY: "lemonade"
+      # Disable external telemetry
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+    volumes:
+      - /srv/open-webui:/app/backend/data:z
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health | jq -ne 'input.status == true' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     logging:
       driver: json-file
       options:
