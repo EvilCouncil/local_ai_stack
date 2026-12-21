@@ -162,7 +162,7 @@ services:
       A2A_AGENT_NAME: "OpenCode (EvilCouncil)"
       A2A_AGENT_DESCRIPTION: "EvilCouncil autonomous coding agent powered by OpenCode v2 on cortana"
       A2A_PUBLIC_URL: "https://opencode.a2a.evilcouncil.org"
-      A2A_TRUSTED_PEERS: "hermes,antigravity,claudecode,ariadne"
+      A2A_TRUSTED_PEERS: "hermes,antigravity,claudecode,ariadne,openwebui"
       A2A_PEER_TOKENS: "${A2A_OPENCODE_PEER_TOKENS:?A2A_OPENCODE_PEER_TOKENS is required}"
       A2A_RATE_LIMIT: "60"
       A2A_REPLY_TIMEOUT: "600"
@@ -288,9 +288,15 @@ services:
     environment:
       WEBUI_NAME: "EvilCouncil Chat"
       WEBUI_URL: "https://chat.evilcouncil.org"
+      CORS_ALLOW_ORIGIN: "https://chat.evilcouncil.org"
       WEBUI_SECRET_KEY: "${OPEN_WEBUI_SECRET_KEY:-}"
       ENABLE_SIGNUP: "true"
       DEFAULT_USER_ROLE: "pending"
+      # Internal A2A v1.0 peer credentials for EvilCouncil A2A Pipe & Tool plugins
+      A2A_OPENCODE_URL: "http://opencode-a2a:9901"
+      A2A_OPENCODE_TOKEN: "${A2A_OPENCODE_TOKEN_OPENWEBUI:-}"
+      A2A_HERMES_URL: "http://hermes-agent:9900"
+      A2A_HERMES_TOKEN: "${A2A_HERMES_TOKEN_OPENWEBUI:-}"
       # Disable Ollama; route all inference to host AMD Lemonade Server (:13305)
       ENABLE_OLLAMA_API: "false"
       ENABLE_OPENAI_API: "true"
