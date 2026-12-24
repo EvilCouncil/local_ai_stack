@@ -71,7 +71,7 @@ services:
       - ai-stack-net
 
   opencode:
-    image: ghcr.io/evilcouncil/opencode-docker:v2.4.5
+    image: ghcr.io/evilcouncil/opencode-docker:v2.6.7
     container_name: opencode
     restart: unless-stopped
     depends_on:
@@ -110,7 +110,7 @@ services:
       - ai-stack-net
 
   openchamber:
-    image: ghcr.io/evilcouncil/openchamber-docker:v2.9.0
+    image: ghcr.io/evilcouncil/openchamber-docker:v2.11.2
     container_name: openchamber
     restart: unless-stopped
     depends_on:
@@ -232,7 +232,7 @@ services:
       - ai-stack-net
 
   hermes-agent:
-    image: ghcr.io/evilcouncil/hermes-docker:v1.0.0
+    image: ghcr.io/evilcouncil/hermes-docker:v1.1.0
     container_name: hermes-agent
     restart: unless-stopped
     depends_on:
